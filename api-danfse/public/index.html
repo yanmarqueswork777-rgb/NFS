@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador DANFSe PDF</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 60px 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 550px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .icon-wrapper {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .icon-wrapper i {
+            font-size: 40px;
+            color: white;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #999;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-box i {
+            color: #667eea;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .info-box p {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .file-input-group {
+            position: relative;
+        }
+
+        .file-input-group input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 40px;
+            background: #fafbfc;
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .file-label:hover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .file-label.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+            transform: scale(1.05);
+        }
+
+        .file-label i {
+            font-size: 32px;
+            color: #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .file-label:hover i {
+            color: #764ba2;
+            transform: scale(1.2);
+        }
+
+        .label-text {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            text-align: center;
+        }
+
+        .label-text span:first-child {
+            color: #333;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .label-text span:last-child {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .file-info {
+            display: none;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-left: 4px solid #10b981;
+            padding: 15px;
+            border-radius: 10px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .file-info.active {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .file-info i {
+            color: #10b981;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-details .name {
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-details .size {
+            color: #10b981;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .file-info .remove-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            padding: 5px 10px;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .file-info .remove-btn:hover {
+            transform: rotate(90deg);
+        }
+
+        button[type="submit"] {
+            padding: 16px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        button[type="submit"]:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        button[type="submit"]:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        button[type="submit"]:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        button[type="submit"] i {
+            font-size: 18px;
+        }
+
+        .loading {
+            display: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-message {
+            background: #fee;
+            border-left: 4px solid #ef4444;
+            padding: 12px;
+            border-radius: 8px;
+            color: #991b1b;
+            font-size: 14px;
+            display: none;
+            margin-bottom: 15px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .error-message.active {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .error-message i {
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 40px 25px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .file-label {
+                padding: 30px 20px;
+                flex-direction: column;
+            }
+
+            button[type="submit"] {
+                font-size: 14px;
+                padding: 14px 20px;
+            }
+
+            .icon-wrapper {
+                width: 60px;
+                height: 60px;
+            }
+
+            .icon-wrapper i {
+                font-size: 30px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .header {
+                margin-bottom: 30px;
+            }
+
+            .file-label {
+                padding: 25px 15px;
+                gap: 10px;
+            }
+
+            .label-text span:first-child {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div class="icon-wrapper">
+                <i class="fas fa-file-pdf"></i>
+            </div>
+            <h1>DANFSe PDF</h1>
+            <p class="subtitle">Converta seus arquivos XML com facilidade</p>
+        </div>
+
+        <div class="info-box">
+            <i class="fas fa-circle-info"></i>
+            <p><strong>Dica:</strong> Selecione um arquivo XML válido ou arraste diretamente para o campo abaixo</p>
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <i class="fas fa-exclamation-circle"></i>
+            <span id="errorText"></span>
+        </div>
+
+        <form action="gerar.php" method="POST" enctype="multipart/form-data" id="form">
+            <div class="file-input-group">
+                <input 
+                    type="file" 
+                    name="xmlfile" 
+                    id="xmlfile"
+                    accept=".xml"
+                    required
+                >
+                <label for="xmlfile" class="file-label" id="fileLabel">
+                    <i class="fas fa-cloud-arrow-up"></i>
+                    <div class="label-text">
+                        <span>Clique aqui ou arraste um arquivo</span>
+                        <span>Arquivo XML (máx. 10MB)</span>
+                    </div>
+                </label>
+
+                <div class="file-info" id="fileInfo">
+                    <i class="fas fa-check-circle"></i>
+                    <div class="file-details">
+                        <div class="name" id="fileName"></div>
+                        <div class="size" id="fileSize"></div>
+                    </div>
+                    <button type="button" class="remove-btn" id="removeBtn" title="Remover arquivo">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn">
+                <i class="fas fa-arrow-right"></i>
+                <span>Converter para PDF</span>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('xmlfile');
+        const fileLabel = document.getElementById('fileLabel');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const removeBtn = document.getElementById('removeBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const form = document.getElementById('form');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+
+        const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+        // Drag and Drop
+        fileLabel.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileLabel.classList.add('dragover');
+        });
+
+        fileLabel.addEventListener('dragleave', () => {
+            fileLabel.classList.remove('dragover');
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileLabel.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateFileDisplay();
+            }
+        });
+
+        // Atualizar quando arquivo é selecionado
+        fileInput.addEventListener('change', updateFileDisplay);
+
+        // Remover arquivo
+        removeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            fileInput.value = '';
+            fileInfo.classList.remove('active');
+            errorMessage.classList.remove('active');
+            submitBtn.disabled = true;
+        });
+
+        function updateFileDisplay() {
+            hideError();
+
+            if (fileInput.files && fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+
+                // Validar tipo
+                if (!file.name.toLowerCase().endsWith('.xml')) {
+                    showError('Por favor, selecione um arquivo com extensão .xml');
+                    fileInput.value = '';
+                    submitBtn.disabled = true;
+                    return;
+                }
+
+                // Validar tamanho
+                if (file.size > MAX_FILE_SIZE) {
+                    showError('Arquivo muito grande. Máximo de 10MB permitido.');
+                    fileInput.value = '';
+                    submitBtn.disabled = true;
+                    return;
+                }
+
+                // Mostrar info do arquivo
+                fileName.textContent = file.name;
+                fileSize.textContent = `${(file.size / 1024).toFixed(2)} KB`;
+                fileInfo.classList.add('active');
+                submitBtn.disabled = false;
+            } else {
+                fileInfo.classList.remove('active');
+                submitBtn.disabled = true;
+            }
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.add('active');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('active');
+        }
+
+        // Validação antes de enviar
+        form.addEventListener('submit', (e) => {
+            hideError();
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                e.preventDefault();
+                showError('Por favor, selecione um arquivo XML válido.');
+                return;
+            }
+
+            const file = fileInput.files[0];
+
+            if (!file.name.toLowerCase().endsWith('.xml')) {
+                e.preventDefault();
+                showError('Por favor, selecione um arquivo com extensão .xml');
+                return;
+            }
+
+            if (file.size > MAX_FILE_SIZE) {
+                e.preventDefault();
+                showError('Arquivo muito grande. Máximo de 10MB permitido.');
+                return;
+            }
+
+            // Disable button e mostrar loading
+            submitBtn.disabled = true;
+            const icon = submitBtn.querySelector('i');
+            const span = submitBtn.querySelector('span');
+            
+            icon.className = 'fas fa-spinner spinner';
+            span.textContent = 'Processando...';
+        });
+    </script>
+
+</body>
+</html>
+
+<!-- Adicione isto no final do script do HTML antes do </script> -->
+
+<script>
+// ... código anterior ...
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError();
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showError('Por favor, selecione um arquivo XML válido.');
+        return;
+    }
+
+    const formData = new FormData(form);
+    
+    // Disable button e mostrar loading
+    submitBtn.disabled = true;
+    const icon = submitBtn.querySelector('i');
+    const span = submitBtn.querySelector('span');
+    
+    icon.className = 'fas fa-spinner spinner';
+    span.textContent = 'Processando...';
+
+    try {
+        const response = await fetch('gerar.php', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.sucesso) {
+            // Decodificar PDF e fazer download
+            const binaryString = atob(result.dados.pdf);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = result.dados.nome;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            // Limpar formulário
+            fileInput.value = '';
+            fileInfo.classList.remove('active');
+            submitBtn.disabled = true;
+
+        } else {
+            showError(result.dados);
+        }
+
+    } catch (error) {
+        showError('Erro ao processar arquivo. Tente novamente.');
+        console.error('Erro:', error);
+    } finally {
+        // Restaurar botão
+        icon.className = 'fas fa-arrow-right';
+        span.textContent = 'Converter para PDF';
+        submitBtn.disabled = false;
+    }
+});
+</script>

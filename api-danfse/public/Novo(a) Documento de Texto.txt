@@ -1,0 +1,99 @@
+<?php
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use AndreVabo\Danfse\Danfse;
+
+header('Content-Type: application/json; charset=utf-8');
+
+// Função para retornar resposta
+function responder($sucesso, $dados, $codigo = 200) {
+    http_response_code($codigo);
+    echo json_encode([
+        'sucesso' => $sucesso,
+        'dados' => $dados
+    ]);
+    exit;
+}
+
+// Validações iniciais
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    responder(false, 'Método não permitido', 405);
+}
+
+if (!isset($_FILES['xmlfile'])) {
+    responder(false, 'Nenhum arquivo enviado', 400);
+}
+
+$file = $_FILES['xmlfile'];
+
+// Verificar erros de upload
+if ($file['error'] !== UPLOAD_ERR_OK) {
+    $erros = [
+        UPLOAD_ERR_INI_SIZE => 'Arquivo excede o tamanho máximo do servidor',
+        UPLOAD_ERR_FORM_SIZE => 'Arquivo excede o tamanho máximo do formulário',
+        UPLOAD_ERR_PARTIAL => 'Upload foi interrompido',
+        UPLOAD_ERR_NO_FILE => 'Nenhum arquivo foi enviado',
+        UPLOAD_ERR_NO_TMP_DIR => 'Diretório temporário não disponível',
+        UPLOAD_ERR_CANT_WRITE => 'Falha ao escrever arquivo',
+        UPLOAD_ERR_EXTENSION => 'Upload bloqueado por extensão'
+    ];
+    
+    $mensagem = $erros[$file['error']] ?? 'Erro desconhecido';
+    responder(false, $mensagem, 400);
+}
+
+// Validar tamanho
+$maxSize = 10 * 1024 * 1024; // 10MB
+if ($file['size'] > $maxSize) {
+    responder(false, 'Arquivo excede o tamanho máximo de 10MB', 400);
+}
+
+if ($file['size'] === 0) {
+    responder(false, 'Arquivo está vazio', 400);
+}
+
+// Validar extensão
+$ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+if ($ext !== 'xml') {
+    responder(false, 'Apenas arquivos XML são permitidos', 400);
+}
+
+// Ler e validar XML
+$xml = @file_get_contents($file['tmp_name']);
+
+if ($xml === false) {
+    responder(false, 'Erro ao ler arquivo', 500);
+}
+
+// Validar structure XML
+$xmlCheck = @simplexml_load_string($xml);
+if ($xmlCheck === false) {
+    responder(false, 'Arquivo XML inválido ou corrompido', 400);
+}
+
+try {
+    // Gerar PDF
+    $danfse = new Danfse($xml);
+    $pdf = $danfse->render();
+
+    if (empty($pdf)) {
+        responder(false, 'Erro ao gerar PDF', 500);
+    }
+
+    // Preparar resposta com PDF em base64
+    $pdfBase64 = base64_encode($pdf);
+    $nomeArquivo = 'danfse_' . date('YmdHis') . '.pdf';
+
+    responder(true, [
+        'pdf' => $pdfBase64,
+        'nome' => $nomeArquivo,
+        'tamanho' => strlen($pdf),
+        'mensagem' => 'PDF gerado com sucesso!'
+    ], 200);
+
+} catch (Exception $e) {
+    responder(false, $e->getMessage(), 500);
+}
+
+?>
